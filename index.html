@@ -1,0 +1,75 @@
+// ==================== Player & Camera Setup ====================
+const player = new THREE.Object3D();
+scene.add(player);
+
+const camera = new THREE.PerspectiveCamera(75, window.innerWidth/window.innerHeight, 0.1, 500);
+camera.position.set(0,1.8,0);
+player.add(camera);
+
+// Rotation state
+let pitch=0, yaw=0;
+let isMouseLocked=false;
+document.addEventListener('click', () => {
+  if(!isMouseLocked){
+    renderer.domElement.requestPointerLock();
+    isMouseLocked = true;
+  }
+});
+document.addEventListener('mousemove', e => {
+  if(isMouseLocked){
+    yaw -= e.movementX * 0.002;
+    pitch -= e.movementY * 0.002;
+    pitch = Math.max(Math.min(pitch, Math.PI/2), -Math.PI/2);
+
+    player.rotation.y = yaw;      // horizontal rotation
+    camera.rotation.x = pitch;    // vertical rotation
+  }
+});
+
+// ==================== Movement ====================
+let move={forward:false,backward:false,left:false,right:false};
+document.addEventListener('keydown', e=>{
+  if(e.code==='KeyW') move.forward=true;
+  if(e.code==='KeyS') move.backward=true;
+  if(e.code==='KeyA') move.left=true;
+  if(e.code==='KeyD') move.right=true;
+});
+document.addEventListener('keyup', e=>{
+  if(e.code==='KeyW') move.forward=false;
+  if(e.code==='KeyS') move.backward=false;
+  if(e.code==='KeyA') move.left=false;
+  if(e.code==='KeyD') move.right=false;
+});
+
+// ==================== Movement Relative to Yaw ====================
+function getForwardVector(){
+  const vector = new THREE.Vector3(0,0,-1);
+  vector.applyAxisAngle(new THREE.Vector3(0,1,0), player.rotation.y);
+  return vector;
+}
+function getRightVector(){
+  const vector = new THREE.Vector3(1,0,0);
+  vector.applyAxisAngle(new THREE.Vector3(0,1,0), player.rotation.y);
+  return vector;
+}
+
+// ==================== Animate Loop ====================
+function animate(){
+  requestAnimationFrame(animate);
+
+  const forward = getForwardVector();
+  const right = getRightVector();
+  const speed = player.speed || 0.2; // keep the original player speed
+
+  if(move.forward) player.position.add(forward.clone().multiplyScalar(speed));
+  if(move.backward) player.position.add(forward.clone().multiplyScalar(-speed));
+  if(move.left) player.position.add(right.clone().multiplyScalar(-speed));
+  if(move.right) player.position.add(right.clone().multiplyScalar(speed));
+
+  // Keep the rest of your game updates: enemies, trees, campfire, HUD
+  // For example:
+  updateLighting();
+  enemies.forEach(e => e.update());
+  renderer.render(scene, camera);
+}
+animate();
